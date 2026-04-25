@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CupHeart ✦</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,600;1,300;1,600&family=Lato:wght@200;300&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#000}
+
+#vid{
+  position:fixed;inset:0;width:100%;height:100%;
+  object-fit:cover;transform:scaleX(-1);z-index:0;
+}
+#cv{
+  position:fixed;inset:0;width:100%;height:100%;
+  z-index:2;transform:scaleX(-1);pointer-events:none;
+}
+.vig{
+  position:fixed;inset:0;z-index:3;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 52%,transparent 38%,rgba(0,0,0,.72) 100%);
+}
+
+/* ── Start Screen ── */
+#ss{
+  position:fixed;inset:0;z-index:200;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:rgba(6,2,10,.97);
+  transition:opacity .8s ease;
+}
+.ss-orb{
+  position:absolute;width:500px;height:500px;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,80,120,.12) 0%,transparent 70%);
+  animation:orb 4s ease-in-out infinite;
+}
+@keyframes orb{0%,100%{transform:scale(1);opacity:.5}50%{transform:scale(1.2);opacity:1}}
+
+.ss-title{
+  font-family:'Cormorant Garamond',serif;font-size:4rem;font-weight:300;
+  color:#FFE4EE;letter-spacing:.12em;
+  text-shadow:0 0 80px rgba(255,90,130,.5);
+  position:relative;z-index:1;
+}
+.ss-sub{
+  font-family:'Lato',sans-serif;font-weight:200;font-size:.72rem;
+  letter-spacing:7px;text-transform:uppercase;
+  color:rgba(255,170,195,.35);margin-top:10px;
+  position:relative;z-index:1;
+}
+.ss-steps{
+  display:flex;flex-direction:column;gap:14px;
+  margin:50px 0 44px;position:relative;z-index:1;
+  width:360px;
+}
+.ss-step{
+  display:flex;align-items:center;gap:18px;
+  background:rgba(255,255,255,.03);
+  border:1px solid rgba(255,150,185,.12);
+  border-radius:16px;padding:14px 22px;
+}
+.ss-icon{font-size:2rem;flex-shrink:0}
+.ss-desc{
+  font-family:'Lato',sans-serif;font-weight:300;font-size:.82rem;
+  color:rgba(255,210,230,.7);line-height:1.5;
+}
+.ss-desc strong{display:block;color:#FFD6E7;font-weight:400;margin-bottom:2px;font-size:.9rem}
+.ss-btn{
+  position:relative;z-index:1;
+  padding:14px 52px;border:none;border-radius:60px;cursor:pointer;
+  background:linear-gradient(135deg,#C9184A,#FF4D6D,#FF8FAB);
+  color:#fff;font-family:'Lato',sans-serif;font-weight:300;
+  font-size:.82rem;letter-spacing:5px;text-transform:uppercase;
+  box-shadow:0 8px 40px rgba(201,24,74,.4);
+  transition:transform .2s,box-shadow .2s;
+}
+.ss-btn:hover{transform:translateY(-3px) scale(1.04);box-shadow:0 14px 55px rgba(255,77,109,.55)}
+
+/* ── Minimal HUD ── */
+#hud{
+  position:fixed;top:16px;left:16px;z-index:10;pointer-events:none;
+  font-family:'Lato',sans-serif;font-weight:200;font-size:.7rem;
+  letter-spacing:2px;color:rgba(255,190,210,.45);
+  line-height:1.9;
+}
+
+/* ── Flash ── */
+#flash{
+  position:fixed;inset:0;z-index:30;pointer-events:none;opacity:0;
+  background:radial-gradient(ellipse at 50% 45%, rgba(255,200,215,.55) 0%, transparent 70%);
+}
+@keyframes doFlash{0%{opacity:1}100%{opacity:0}}
+
+/* ── Hint ── */
+#hint{
+  position:fixed;bottom:28px;left:50%;transform:translateX(-50%);
+  z-index:10;pointer-events:none;
+  font-family:'Cormorant Garamond',serif;font-style:italic;font-size:1rem;
+  color:rgba(255,210,230,.7);
+  background:rgba(0,0,0,.4);backdrop-filter:blur(10px);
+  border:1px solid rgba(255,150,185,.18);border-radius:40px;
+  padding:9px 28px;white-space:nowrap;
+  transition:opacity .4s;
+}
+</style>
+</head>
+<body>
+
+<div id="ss">
+  <div class="ss-orb"></div>
+  <div class="ss-title">CupHeart</div>
+  <div class="ss-sub">AR Love Gesture</div>
+  <div class="ss-steps">
+    <div class="ss-step">
+      <div class="ss-icon">🤲</div>
+      <div class="ss-desc">
+        <strong>Cup your hands together</strong>
+        Hold both open palms facing each other — a heart blooms between them
+      </div>
+    </div>
+    <div class="ss-step">
+      <div class="ss-icon">↔️</div>
+      <div class="ss-desc">
+        <strong>Move hands apart</strong>
+        The further you spread, the bigger the heart grows
+      </div>
+    </div>
+    <div class="ss-step">
+      <div class="ss-icon">✊✊</div>
+      <div class="ss-desc">
+        <strong>Close both fists</strong>
+        The heart bursts into a shower of mini hearts
+      </div>
+    </div>
+  </div>
+  <button class="ss-btn" onclick="startApp()">Begin ✦</button>
+</div>
+
+<video id="vid" autoplay playsinline muted></video>
+<canvas id="cv"></canvas>
+<div class="vig"></div>
+<div id="flash"></div>
+<div id="hud">CUPHEART ✦</div>
+<div id="hint">🤲 Cup both hands to summon a heart</div>
+
+<script>
+/* ══════════════════════════════════════════════════
+   SETUP
+══════════════════════════════════════════════════ */
+const vid = document.getElementById('vid');
+const cv  = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+let W, H;
+
+function resize(){
+  W = cv.width  = window.innerWidth;
+  H = cv.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+let time = 0, lastT = performance.now();
+
+/* ══════════════════════════════════════════════════
+   STATE — two independent persons
+══════════════════════════════════════════════════ */
+// Person 0 = left side of mirrored display (raw x > 0.5)
+// Person 1 = right side of mirrored display (raw x <= 0.5)
+const PERSON_COLORS = [
+  { skel:'rgba(255,160,190,.75)', orbit:'#FF9EB5', orbitDot:'#FFB7C5' },
+  { skel:'rgba(160,185,255,.75)', orbit:'#B5C8FF', orbitDot:'#C8D8FF' },
+];
+
+function makePersonState(idx){
+  return {
+    idx,
+    hands: [],          // landmark arrays belonging to this person
+    heart: {
+      active: false,
+      x: 0, y: 0,
+      size: 0, targetSize: 0,
+      alpha: 0,
+      burstCooldown: 0,
+    },
+    prevBurst: false,
+    orbit: Array.from({length:8},(_,i)=>({
+      angle: (i/8)*Math.PI*2 + idx*Math.PI, // offset so two orbits differ
+      speed: .5+(i%2)*.35,
+      radFactor: .9+(i%3)*.15,
+      sz: 4+(i%3)*3,
+      isHeart: i%3===0,
+    })),
+  };
+}
+
+const persons = [makePersonState(0), makePersonState(1)];
+
+// Mini burst hearts (shared pool — both persons write here)
+let miniHearts = [];
+
+/* ══════════════════════════════════════════════════
+   GESTURE HELPERS
+══════════════════════════════════════════════════ */
+function isOpen(lm){
+  let up=0;
+  [[8,5],[12,9],[16,13],[20,17]].forEach(([t,b])=>{ if(lm[t].y < lm[b].y - .015) up++; });
+  return up >= 3;
+}
+function isFist(lm){
+  let c=0;
+  [[8,6],[12,10],[16,14],[20,18]].forEach(([t,p2])=>{ if(lm[t].y > lm[p2].y) c++; });
+  return c >= 3;
+}
+function dist2D(a,b){ return Math.hypot(a.x-b.x,a.y-b.y); }
+
+// From a set of hands, find the best open pair (closest two open hands)
+function findOpenPairFrom(hands){
+  const opens = hands.filter(isOpen);
+  if(opens.length < 2) return null;
+  let best=null, bd=Infinity;
+  for(let i=0;i<opens.length;i++){
+    for(let j=i+1;j<opens.length;j++){
+      const d=dist2D(opens[i][9],opens[j][9]);
+      if(d<bd){bd=d;best=[opens[i],opens[j]];}
+    }
+  }
+  return best;
+}
+
+// True if this person has ≥2 fists
+function personFisted(hands){
+  return hands.filter(isFist).length >= 2;
+}
+
+/* ══════════════════════════════════════════════════
+   DRAWING: HEART PATH
+══════════════════════════════════════════════════ */
+function heartPath(size){
+  ctx.moveTo(0, size*.18);
+  ctx.bezierCurveTo( size*.52,-size*.58, size*1.15, size*.08, 0, size*.82);
+  ctx.bezierCurveTo(-size*1.15, size*.08,-size*.52,-size*.58, 0, size*.18);
+}
+
+function drawGradientHeart(x, y, size, alpha, pulse=1){
+  if(alpha<=0||size<=1) return;
+  const s = size * pulse;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.globalAlpha = alpha;
+
+  // ── Outer glow rings (3 passes) ──
+  for(let g=2;g>=0;g--){
+    const gs = s*(1+g*.22);
+    ctx.save();
+    ctx.shadowColor='rgba(255,80,120,.8)';
+    ctx.shadowBlur = 18+g*22;
+    ctx.globalAlpha = alpha*(0.18-g*.04);
+    ctx.beginPath(); heartPath(gs);
+    ctx.fillStyle='#FF4D6D'; ctx.fill();
+    ctx.restore();
+  }
+
+  // ── Gradient fill ──
+  const gr = ctx.createRadialGradient(-s*.18,-s*.12,s*.08, s*.1,s*.1,s*1.4);
+  gr.addColorStop(0,'#FFB3C6');
+  gr.addColorStop(0.3,'#FF4D6D');
+  gr.addColorStop(0.7,'#C9184A');
+  gr.addColorStop(1,'#8B0A2A');
+
+  ctx.shadowColor='rgba(255,77,109,.9)';
+  ctx.shadowBlur=30;
+  ctx.beginPath(); heartPath(s);
+  ctx.fillStyle=gr; ctx.fill();
+
+  // ── Specular shine ──
+  ctx.shadowBlur=0;
+  ctx.globalAlpha=alpha*.38;
+  ctx.beginPath();
+  ctx.ellipse(-s*.22,-s*.14,s*.22,s*.13,-0.45,0,Math.PI*2);
+  ctx.fillStyle='rgba(255,255,255,.9)'; ctx.fill();
+
+  // ── Secondary soft shine ──
+  ctx.globalAlpha=alpha*.12;
+  ctx.beginPath();
+  ctx.ellipse(s*.08,s*.3,s*.4,s*.18,0.2,0,Math.PI*2);
+  ctx.fillStyle='rgba(255,255,255,.6)'; ctx.fill();
+
+  ctx.restore();
+}
+
+/* ══════════════════════════════════════════════════
+   DRAWING: MINI HEART (for orbit + burst)
+══════════════════════════════════════════════════ */
+const MINI_COLORS=['#FF6B8A','#FFB7C5','#FF4D6D','#FF9EB5','#C9184A','#FF8FAB','#FFD6E7'];
+function drawMiniHeart(x,y,size,alpha,color='#FF6B8A'){
+  if(alpha<=0||size<=0) return;
+  ctx.save();
+  ctx.translate(x,y); ctx.globalAlpha=alpha;
+  ctx.shadowColor=color; ctx.shadowBlur=12;
+  ctx.beginPath(); heartPath(size);
+  ctx.fillStyle=color; ctx.fill();
+  ctx.restore();
+}
+
+/* ══════════════════════════════════════════════════
+   DRAWING: HAND SKELETON
+══════════════════════════════════════════════════ */
+const CONNECTIONS=[
+  [0,1],[1,2],[2,3],[3,4],
+  [0,5],[5,6],[6,7],[7,8],
+  [5,9],[9,10],[10,11],[11,12],
+  [9,13],[13,14],[14,15],[15,16],
+  [13,17],[17,18],[18,19],[19,20],[0,17]
+];
+function drawSkeleton(lm, col, alpha){
+  ctx.save();
+  ctx.globalAlpha=alpha;
+  ctx.strokeStyle=col; ctx.lineWidth=2;
+  ctx.shadowColor=col; ctx.shadowBlur=10;
+  CONNECTIONS.forEach(([a,b])=>{
+    ctx.beginPath();
+    ctx.moveTo(lm[a].x*W,lm[a].y*H);
+    ctx.lineTo(lm[b].x*W,lm[b].y*H);
+    ctx.stroke();
+  });
+  ctx.shadowBlur=7;
+  lm.forEach((p,i)=>{
+    ctx.beginPath();
+    ctx.arc(p.x*W,p.y*H,i===0?5:3,0,Math.PI*2);
+    ctx.fillStyle='rgba(255,255,255,.85)'; ctx.fill();
+  });
+  ctx.restore();
+}
+
+/* ══════════════════════════════════════════════════
+   BURST
+══════════════════════════════════════════════════ */
+function triggerBurst(cx, cy, heartSize){
+  const count = Math.round(18 + heartSize * .18);
+  for(let i=0;i<count;i++){
+    const ang  = Math.random()*Math.PI*2;
+    const spd  = 2+Math.random()*5.5;
+    const size = 6+Math.random()*(heartSize*.25+8);
+    miniHearts.push({
+      x:cx+(Math.random()-.5)*heartSize*.8,
+      y:cy+(Math.random()-.5)*heartSize*.5,
+      vx:Math.cos(ang)*spd,
+      vy:Math.sin(ang)*spd - 2.5,
+      life:1,
+      decay:.007+Math.random()*.008,
+      size,
+      color:MINI_COLORS[Math.floor(Math.random()*MINI_COLORS.length)],
+      rot:Math.random()*Math.PI*2,
+      rotV:(Math.random()-.5)*.1,
+    });
+  }
+  // Flash
+  const fl=document.getElementById('flash');
+  fl.style.animation='none'; fl.offsetWidth;
+  fl.style.animation='doFlash .8s ease-out forwards';
+}
+
+function updateMiniHearts(){
+  for(let i=miniHearts.length-1;i>=0;i--){
+    const m=miniHearts[i];
+    m.x+=m.vx; m.y+=m.vy;
+    m.vy+=.065; m.vx*=.992;
+    m.life-=m.decay; m.rot+=m.rotV;
+    if(m.life<=0){miniHearts.splice(i,1);continue;}
+    ctx.save();
+    ctx.translate(m.x,m.y); ctx.rotate(m.rot);
+    drawMiniHeart(0,0,m.size*m.life*.6,m.life,m.color);
+    ctx.restore();
+  }
+}
+
+/* ══════════════════════════════════════════════════
+   CONNECTION LINES  (palm → heart center)
+══════════════════════════════════════════════════ */
+function drawConnectionLine(px,py,hx,hy,alpha,personIdx=0){
+  if(alpha<=0) return;
+  const lineCol = personIdx===0 ? '255,107,138' : '107,138,255';
+  ctx.save();
+  const gr=ctx.createLinearGradient(px,py,hx,hy);
+  gr.addColorStop(0,`rgba(${lineCol},0)`);
+  gr.addColorStop(.5,`rgba(${lineCol},${alpha*.35})`);
+  gr.addColorStop(1,`rgba(${lineCol},0)`);
+  ctx.strokeStyle=gr; ctx.lineWidth=1.5;
+  ctx.shadowColor=`rgba(${lineCol},.7)`; ctx.shadowBlur=8;
+  ctx.globalAlpha=alpha;
+  ctx.setLineDash([6,8]);
+  ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(hx,hy);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/* ══════════════════════════════════════════════════
+   MAIN RENDER LOOP
+══════════════════════════════════════════════════ */
+function updatePerson(p, dt){
+  const col = PERSON_COLORS[p.idx];
+  const h   = p.heart;
+
+  if(h.burstCooldown > 0) h.burstCooldown -= dt;
+
+  const pair   = h.burstCooldown <= 0 ? findOpenPairFrom(p.hands) : null;
+  const fisted = h.burstCooldown <= 0 && h.active && personFisted(p.hands);
+
+  // ── BURST ──
+  if(fisted && !p.prevBurst){
+    p.prevBurst = true;
+    triggerBurst(h.x, h.y, h.size);
+    h.active = false; h.targetSize = 0; h.burstCooldown = 1.6;
+  }
+  if(!fisted) p.prevBurst = false;
+
+  // ── HEART UPDATE ──
+  if(pair && h.burstCooldown <= 0){
+    const p1=pair[0][9], p2=pair[1][9];
+    const d=dist2D(p1,p2);
+    if(d > 0.06){
+      h.active = true;
+      const mx=(p1.x+p2.x)/2, my=(p1.y+p2.y)/2;
+      h.x += (mx*W - h.x) * .18;
+      h.y += (my*H - h.y) * .18;
+      const t=Math.max(0,Math.min(1,(d-.06)/.79));
+      h.targetSize = 30 + t*220;
+    } else {
+      h.active=false; h.targetSize=0;
+    }
+    // Skeletons for this person's cupping hands
+    pair.forEach(lm => drawSkeleton(lm, col.skel, .8));
+  } else {
+    h.active = false; h.targetSize = 0;
+    // Draw all of this person's hands dimly
+    p.hands.forEach(lm => drawSkeleton(lm, col.skel, .45));
+  }
+
+  // Smooth
+  h.size  += (h.targetSize - h.size) * .12;
+  h.alpha += ((h.active ? 1 : 0) - h.alpha) * .1;
+  if(h.alpha < .01) h.alpha = 0;
+
+  // ── DRAW HEART ──
+  if(h.alpha > 0.01 && h.size > 1){
+    const pulse = 1 + Math.sin(time*2.8 + p.idx*Math.PI) * .04;
+
+    // Connection lines
+    if(pair){
+      pair.forEach(lm =>
+        drawConnectionLine(lm[9].x*W, lm[9].y*H, h.x, h.y, h.alpha, p.idx));
+    }
+
+    // Orbit
+    p.orbit.forEach((o,oi)=>{
+      o.angle += o.speed * dt;
+      const r  = h.size * o.radFactor + h.size * .45;
+      const ox = h.x + Math.cos(o.angle)*r;
+      const oy = h.y + Math.sin(o.angle)*r;
+      const oa = h.alpha * (.5 + .5*Math.sin(time*1.5+oi));
+      if(o.isHeart){
+        drawMiniHeart(ox,oy,o.sz*pulse,oa,col.orbit);
+      } else {
+        ctx.save();
+        ctx.globalAlpha=oa*.8;
+        ctx.shadowColor=col.orbitDot; ctx.shadowBlur=10;
+        ctx.beginPath(); ctx.arc(ox,oy,o.sz*.5,0,Math.PI*2);
+        ctx.fillStyle=col.orbitDot; ctx.fill();
+        ctx.restore();
+      }
+    });
+
+    drawGradientHeart(h.x, h.y, h.size, h.alpha, pulse);
+  }
+}
+
+function render(ts){
+  requestAnimationFrame(render);
+  const dt=Math.min((ts-lastT)/1000,.05);
+  lastT=ts; time+=dt;
+  ctx.clearRect(0,0,W,H);
+
+  // Update both persons independently
+  persons.forEach(p => updatePerson(p, dt));
+
+  // Burst mini hearts (shared)
+  updateMiniHearts();
+
+  // ── Hint text logic ──
+  const anyBig   = persons.some(p => p.heart.active && p.heart.size > 100);
+  const anyHeart = persons.some(p => p.heart.active);
+  const hint = document.getElementById('hint');
+  if(anyBig)        hint.textContent = '✊✊ Close both fists to burst!';
+  else if(anyHeart) hint.textContent = '↔️ Spread hands to grow the heart';
+  else              hint.textContent = '🤲 Cup both hands to summon a heart';
+}
+
+/* ══════════════════════════════════════════════════
+   MEDIAPIPE
+══════════════════════════════════════════════════ */
+function initMediaPipe(){
+  const mp=new Hands({
+    locateFile:f=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}`
+  });
+  mp.setOptions({
+    maxNumHands:4,
+    modelComplexity:1,
+    minDetectionConfidence:.7,
+    minTrackingConfidence:.65,
+  });
+  mp.onResults(r=>{
+    const lms = r.multiHandLandmarks || [];
+    // Split by wrist x: raw x > 0.5 = right side of raw frame = left of mirrored = Person 0
+    //                   raw x ≤ 0.5 = left side of raw frame  = right of mirrored = Person 1
+    persons[0].hands = lms.filter(lm => lm[0].x >  0.5);
+    persons[1].hands = lms.filter(lm => lm[0].x <= 0.5);
+  });
+  const cam=new Camera(vid,{
+    onFrame:async()=>await mp.send({image:vid}),
+    width:1280,height:720,
+  });
+  cam.start();
+}
+
+/* ══════════════════════════════════════════════════
+   START
+══════════════════════════════════════════════════ */
+function startApp(){
+  const ss=document.getElementById('ss');
+  ss.style.opacity='0';
+  setTimeout(()=>ss.style.display='none',800);
+  initMediaPipe();
+  requestAnimationFrame(render);
+}
+</script>
+</body>
+</html>
